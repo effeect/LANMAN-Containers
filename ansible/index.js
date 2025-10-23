@@ -10,6 +10,8 @@ const { exec } = require("child_process");
 const app = express();
 const mongoose = require("mongoose");
 const ping = require("ping");
+const { bootstrapVault } = require("./vault/bootstrap");
+
 // Our App Routes
 const example_google = require("./app_routes/ping-google");
 const handle_machines = require("./app_routes/handle-machines");
@@ -23,6 +25,12 @@ app.use(cors());
 app.use(express.json());
 
 const mongoURI = `mongodb://${process.env.MONGO_INITDB_ROOT_USERNAME}:${process.env.MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/machinesdb?authSource=admin`;
+
+(async () => {
+  const vaultToken = await bootstrapVault();
+  process.env.VAULT_TOKEN = vaultToken;
+  console.log(vaultToken);
+})();
 
 mongoose.connect(mongoURI, {
   useNewUrlParser: true,
@@ -41,7 +49,7 @@ handle_machines.run(app, Machine);
 ping_machines.run(app, Machine);
 ansible_commands.run(app, Machine);
 
-// Used for Debugging
+// Test Internet Connectivity
 example_google.run(app, Machine);
 
 app.get("/api/open-notepad", (req, res) => {
@@ -50,7 +58,6 @@ app.get("/api/open-notepad", (req, res) => {
     (err, stdout, stderr) => {
       if (err) return res.status(500).send(stderr);
       res.send(stdout);
-      res.send("hello");
     }
   );
 });

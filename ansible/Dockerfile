@@ -12,6 +12,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
     apt-get install -y nodejs
 
 RUN ansible-galaxy collection install community.windows
+RUN ansible-galaxy collection install community.hashi_vault
 # Create app directory
 WORKDIR /app
 

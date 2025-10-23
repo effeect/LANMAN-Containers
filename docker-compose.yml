@@ -16,20 +16,21 @@ services:
   vault:
     image: hashicorp/vault:1.20.0
     container_name: vault
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
     cap_add:
       - IPC_LOCK # Lock memory to prevent sensitive data from swapping to disk
-    environment:
-      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN} # Root token for dev mode
     ports:
       - "8200:8200" # Expose Vault on port 8200
-    command: server -dev # Start Vault in development mode
     volumes:
-      - vault:/vault/file # For future use, persistent storage in production
+      - ./vault/config:/vault/config
+      - vault-data:/vault/data
     healthcheck:
-      test: ["CMD", "vault", "status"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8200/v1/sys/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    entrypoint: ["/vault/config/vault-entrypoint.sh"]
     networks:
       test:
   ansible:
@@ -71,6 +72,7 @@ networks:
 volumes:
   ansible_node_modules:
   vault:
+  vault-data:
 # for later implementation
 #volumes:
 #  - /etc/letsencrypt/live/vault.local:/vault/certs:ro
